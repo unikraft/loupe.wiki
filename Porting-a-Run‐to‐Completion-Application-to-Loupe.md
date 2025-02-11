@@ -61,8 +61,8 @@ RUN chmod a+x /root/fio-test.py
 
 # And finally the invocation of Loupe within the container it will run in:
 CMD /root/explore.py --output-csv -t /root/fio-test.py \
-		     -b /root/fio/fio \
-		     -- -p /root/fio/fio --name=test --time_based --runtime=2s
+		     -b /root/fio/fio --test-sequential --disable-static \
+		     -- --name=test --size=4K --time_based --runtime=2s
 ```
 
 The file contains the following bits.
