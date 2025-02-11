@@ -13,7 +13,7 @@ Next install the necessary Debian and pip packages:
 
 ```
 sudo apt install python3 python3-pip build-essential
-pip3 install --break-system-packages python-git
+pip3 install --break-system-packages gitpython
 ```
 
 Clone the Loupe repository, as well as the Loupe database which contains the results of all past runs (needed for every analysis):
