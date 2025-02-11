@@ -61,7 +61,7 @@ COPY dockerfile_data/fio-test.py /root/fio-test.py
 RUN chmod a+x /root/fio-test.py
 
 # And finally the invocation of Loupe within the container it will run in:
-CMD /root/explore.py --output-csv -t /root/fio-test.py \
+CMD /root/explore.py --output-csv -t /root/fio-test.py --timeout 30 \
 		     -b /root/fio/fio --test-sequential --disable-static \
 		     -- --name=test --size=4K --time_based --runtime=2s
 ```
@@ -97,7 +97,7 @@ RUN chmod a+x /root/fio-test.py
 The last line of the Dockerfile is the invocation of Loupe to start the analysis:
 
 ```dockerfile
-CMD /root/explore.py --output-csv -t /root/fio-test.py \
+CMD /root/explore.py --output-csv -t /root/fio-test.py --timeout 30 \
 		     -b /root/fio/fio --test-sequential --disable-static \
 		     -- --name=test --size=4K --time_based --runtime=2s
 ```
