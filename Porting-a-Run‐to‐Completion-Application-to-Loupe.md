@@ -26,6 +26,7 @@ git clone https://github.com/unikraft/loupedb.git
 Finally, build the analysis tool and the Loupe base Docker image:
 
 ```
+cd loupe
 make
 make docker
 ```
