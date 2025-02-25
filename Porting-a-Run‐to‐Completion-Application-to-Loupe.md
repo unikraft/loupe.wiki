@@ -169,7 +169,7 @@ At that stage we are ready to start the analysis.
 This is done as follows:
 
 ```
-./loupe generate -b -db loupedb -a "fio" -w "2secread" -d ./Dockerfile.fio
+./loupe generate -b -db ../loupedb -a "fio" -w "2secread" -d ./Dockerfile.fio
 ```
 
 This command line invocation contains:
