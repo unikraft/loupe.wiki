@@ -142,7 +142,7 @@ import sys, re
 regex=re.compile("READ: bw=([0-9]+)") # We'll use this regular expression to grab the bandwidth
 
 output = ""
-with open (sys.argv[1], "r") as f: # The first command line parameter points to a file 
+with open (sys.argv[1], "r") as f: # The first command line parameter points to a file
     output = f.read()              # that contains the output of the last test iteration
 
 # If our regular expression matches, grab the bandwidth and check that it's > 0
