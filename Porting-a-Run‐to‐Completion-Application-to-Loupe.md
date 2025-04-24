@@ -23,11 +23,10 @@ git clone https://github.com/unikraft/loupe.git
 git clone https://github.com/unikraft/loupedb.git
 ```
 
-Finally, build the analysis tool and the Loupe base Docker image:
+Finally, build the Loupe base Docker image:
 
 ```
 cd loupe
-make
 make docker
 ```
 
