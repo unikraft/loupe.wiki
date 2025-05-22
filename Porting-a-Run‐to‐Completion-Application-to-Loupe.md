@@ -1,6 +1,6 @@
-In this tutorial we will port a very simple test for a run-to-completion application, `fio`, to Loupe.
-`fio` is a storage benchmark.
-We will configure it to perform IO read operations on the filesystem for a couple of seconds and then exit, and use Loupe to check what system calls are required for the proper completion of that test.
+In this tutorial we will port a very simple test for a run-to-completion application to Loupe.
+Our target is the [Sysbench](https://github.com/akopytov/sysbench) benchmark.
+We will configure it to perform a simple CPU stress test for a couple of seconds and then exit, and use Loupe to check what system calls are required for the proper completion of that test.
 
 This tutorial assumes you are running a modern (post ~2022) x86-64 Ubuntu/Debian distribution either natively or in a VM.
 
@@ -34,35 +34,35 @@ make docker
 
 Porting an application to Loupe requires writing two files:
 
-1. A **Dockerfile** instructing Loupe how to build the application and how to launch the analysis.
+1. A **Dockerfile** instructing Loupe how to build Sysbench and how to launch the analysis.
 2. A **test script** that will check the success/failure status of each iteration of the test.
 
 ### Writing the Dockerfile
 
 Let's start with the Dockerfile.
-This is what it should contain for our fio test, save it as e.g. `Dockerfile.fio`, we'll detail each bit next:
+This is what it should contain for our fio test, save it as e.g. `Dockerfile.sysbench`, we'll detail each bit next:
 
 ```dockerfile
 FROM loupe-base:latest
 
-# We are going to build fio from source, install dependencies to build it
+# We are going to build sysbench from source, install dependencies to build it
 RUN apt update
-RUN apt install -y build-essential git
+RUN apt install -y build-essential git autoconf libtool pkg-config
 
-# Clone fio's repo:
-RUN git clone https://github.com/axboe/fio.git
+# Clone sysbench's repo:
+RUN git clone https://github.com/akopytov/sysbench.git
 
-# Build fio
-RUN cd fio && make -j
+# Build sysbench
+RUN cd sysbench && ./autogen.sh && ./configure --without-mysql && make -j
 
-# fio is ready, we still need to copy the test script in the container
-COPY dockerfile_data/fio-test.py /root/fio-test.py
-RUN chmod a+x /root/fio-test.py
+# sysbench is ready, we still need to copy the test script in the container
+COPY dockerfile_data/sysbench-test.py /root/sysbench-test.py
+RUN chmod a+x /root/sysbench-test.py
 
 # And finally the invocation of Loupe within the container it will run in:
-CMD /root/explore.py --output-csv -t /root/fio-test.py --timeout 30 \
-		     -b /root/fio/fio --test-sequential --disable-static \
-		     -- --name=test --size=4K --time_based --runtime=2s
+CMD /root/explore.py --output-csv -t /root/sysbench-test.py --timeout 30 \
+		     -b /root/sysbench/src/sysbench --test-sequential --disable-static \
+		     -- cpu run --time=2
 ```
 
 The file contains the following bits.
@@ -72,46 +72,46 @@ First, each analysis Dockerfile should use the Loupe base image:
 FROM loupe-base:latest
 ```
 
-Next, we are going to build `fio` from source, so we need a few dependencies (Debian packages): git, and a C toolchain:
+Next, we are going to build Sysbench from source, so we need a few dependencies (Debian packages): git, a C toolchain, and various other build utilities:
 
 ```dockerfile
 RUN apt update
-RUN apt install -y build-essential git
+RUN apt install -y build-essential git autoconf libtool pkg-config
 ```
 
-Next we download the `fio` sources by cloning its GitHub repository, and build it:
+Next we download the sources of Sysbench by cloning its GitHub repository, and build it:
 
 ```dockerfile
-RUN git clone https://github.com/axboe/fio.git
-RUN cd fio && make
+RUN git clone https://github.com/akopytov/sysbench.git
+RUN cd sysbench && ./autogen.sh && ./configure --without-mysql && make -j
 ```
 
-After `fio` is built, we'll transfer the test script (that we still need to write, we'll do that soon), and give it executable rights:
+After Sysbench is built, we'll transfer the test script (that we still need to write, we'll do that soon), and give it executable rights:
 
 ```dockerfile
-COPY dockerfile_data/fio-test.py /root/fio-test.py
-RUN chmod a+x /root/fio-test.py
+COPY dockerfile_data/sysbench-test.py /root/sysbench-test.py
+RUN chmod a+x /root/sysbench-test.py
 ```
 
 The last line of the Dockerfile is the invocation of Loupe to start the analysis:
 
 ```dockerfile
-CMD /root/explore.py --output-csv -t /root/fio-test.py --timeout 30 \
-		     -b /root/fio/fio --test-sequential --disable-static \
-		     -- --name=test --size=4K --time_based --runtime=2s
+CMD /root/explore.py --output-csv -t /root/sysbench-test.py --timeout 30 \
+		     -b /root/sysbench/src/sysbench --test-sequential --disable-static \
+		     -- cpu run --time=2
 ```
 
 It contains a few important things:
 
 - `explore.py` is part of Loupe, it is the script starting the analysis.
 - `--output-csv` denote the analysis output format.
-- `-t /root/fio-test.py` is the test script.
+- `-t /root/sysbench-test.py` is the test script.
 - `--timeout 30` indicates that each run that takes more than 30 seconds should be stopped and considered as a failure.
-- `-b /root/fio/fio` is the binary under analysis, here it's the `fio` binary.
+- `-b /root/sysbench/src/sysbench` is the binary under analysis, here it's the `sysbench` binary.
 - `--test-sequential` denotes a run-to-completion test.
 - `--disable-static` instructs Loupe to disable the static analysis phase (which is currently unstable).
-- `--` separates Loupe's main options from what comes next, describing how `fio` should be invoked for each iteration of the test.
-- `--name=test --time_based --runtime=2s` are the command line parameters to pass to the benchmark invocation (which is `/root/fio/fio`) indicating it should run for 2 seconds.
+- `--` separates Loupe's main options from what comes next, describing how Sysbench should be invoked for each iteration of the test.
+- `cpu run --time=2` are the command line parameters to pass to the benchmark invocation (which is `/root/sysbench/src/sysbench`) indicating it should run the `cpu` test for 2 seconds.
 
 ### Writing the Test Script
 
@@ -119,42 +119,44 @@ The goal of the test script is to check the success/failure of each iteration of
 This test script will be called automatically by Loupe after each iteration and will take as input what the iteration outputted, i.e. what the corresponding run of `fio` printed on the command line.
 Parsing that content will allow us to determine if the test was successful.
 
-When the `fio` test that we described in the Dockerfile above runs successfully, it will print a bunch of numbers and among this something like that:
+When the Sysbench test that we described in the Dockerfile above runs successfully, it will print a bunch of numbers and among this something like that:
 
 ```shell
-   READ: bw=3136MiB/s (3289MB/s), 3136MiB/s-3136MiB/s (3289MB/s-3289MB/s), io=6272MiB (6577MB), run=2000-2000msec
+CPU speed:
+    events per second:  6778.23
 ```
 
 For each application/workload ported to Loupe we need to define **success conditions**, i.e. how to determine in the test script the success/failure of a run.
-Here we will define the success condition as: the bandwidth printed (here `3136MiB/s`) should be superior to zero.
+Here we will define the success condition as: the CPU speed printed (here `6778.23`) should be superior to zero.
 
-> Note that for run-to-completion benchmarks Loupe will automatically qualify a run as failed without invoking the test script if 1) the timeout indicated in the Dockerfile is reached before the application under test (here `fio`) exits and/or 2) the application under test exits with a non-zero return code. Here we ask `fio` to run for 2 seconds so if its execution exceeds the 30 seconds we set as timeout, something is clearly wrong. A non-zero return code is also a standard way to indicate failures in Linux/Unix programs.
+> Note that for run-to-completion benchmarks Loupe will automatically qualify a run as failed without invoking the test script if 1) the timeout indicated in the Dockerfile is reached before the application under test (here `sysbench`) exits and/or 2) the application under test exits with a non-zero return code. Here we ask `sysbench` to run for 2 seconds so if its execution exceeds the 30 seconds we set as timeout, something is clearly wrong. A non-zero return code is also a standard way to indicate failures in Linux/Unix programs.
 
-We will write the test script for `fio` in Python, but in absolute any language/program can be used.
-It contains the following, that you should write in the location we previously specified in `Dockerfile.fio`, which is `dockerfile_data/fio-test.py`:
+We will write the test script for Sysbench in Python, but in absolute any language/program can be used.
+It contains the following, that you should write in the location we previously specified in `Dockerfile.sysbench`, which is `dockerfile_data/sysbench-test.py`:
 
 ```python
 #!/usr/bin/python3
 
 import sys, re
 
-regex=re.compile("READ: bw=([0-9]+)") # We'll use this regular expression to grab the bandwidth
+regex=re.compile("events per second:\s+([0-9.]+)") # We'll use this regular expression to grab the CPU speed
 
 output = ""
 with open (sys.argv[1], "r") as f: # The first command line parameter points to a file
     output = f.read()              # that contains the output of the last test iteration
 
-# If our regular expression matches, grab the bandwidth and check that it's > 0
+# If our regular expression matches, grab the CPU speed and check that it's > 0
 match = re.search(regex, output)
 if match:
-    bandwidth = int(match.groups()[0])
-    if bandwidth > 0:
-        exit(0)        # Bandwith is positive, test suceeded
+    speed = float(match.groups()[0])
+    if speed > 0:
+        exit(0)        # CPU speed is positive, test suceeded
 
-exit(1) # Couldn't match the bandwidth regex, or it's not positive, test failed
+exit(1) # Couldn't match the CPU speed regex, or it's not positive, test failed
+
 ```
 
-The test script grabs the output of one iteration of `fio` and use a regular expression to search for the bandwidth reported.
+The test script grabs the output of one iteration of Sysbench and use a regular expression to search for the bandwidth reported.
 If the regular expression matches, the test script checks that it is superior to zero.
 
 **The return value of the test script determines the success/failure status of the run it is invoked upon:**
@@ -168,16 +170,16 @@ At that stage we are ready to start the analysis.
 This is done as follows:
 
 ```
-./loupe generate -b -db ../loupedb -a "fio" -w "2secread" -d ./Dockerfile.fio
+./loupe generate -b -db ../loupedb -a "sysbench" -w "cpu2sec" -d ./Dockerfile.sysbench
 ```
 
 This command line invocation contains:
 
 - `generate`: the feature of Loupe we want to use, it's the main one, starting the analysis.
 - `-b loupedb`: the path to the Loupe database git repository
-- `-a "fio"`: name of the application under test
-- `-w "2secread"`: name of the workload applied to the application under test, here we use something to denote a 2 seconds read workload
-- `-d ./Dockerfile.fio` the Dockerfile we previously wrote
+- `-a "sysbench"`: name of the application under test
+- `-w "cpu2sec"`: name of the workload applied to the application under test, here we use something to denote a 2 seconds read workload
+- `-d ./Dockerfile.sysbench` the Dockerfile we previously wrote
 
 The analysis should take around 5 minutes.
-Once it finishes the results will be in the form of a CSV file in `loupedb/fio/benchmark-2secread/<unique id>/data/dyn.csv`.
+Once it finishes the results will be in the form of a CSV file in `loupedb/sysbench/benchmark-cpu2sec/<unique id>/data/dyn.csv`.
