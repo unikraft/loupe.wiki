@@ -183,3 +183,5 @@ This command line invocation contains:
 
 The analysis should take around 5 minutes.
 Once it finishes the results will be in the form of a CSV file in `loupedb/sysbench/benchmark-cpu2sec/<unique id>/data/dyn.csv`.
+
+Next you can follow the guide on [how to port a client/server application to Loupe](Porting-a-Client-Server-Application).
