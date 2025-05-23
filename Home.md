@@ -1,4 +1,4 @@
-Welcome to the loupe wiki!
+Welcome to the Loupe wiki!
 
 The wiki currently contains the following pages:
 - [Porting a Run‐to‐Completion Application to Loupe](Porting-a-Run‐to‐Completion-Application)
