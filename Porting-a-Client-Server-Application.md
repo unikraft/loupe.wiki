@@ -45,7 +45,7 @@ Summary:
   throughput summary: 344827.59 requests per second
 ```
 Our test file will match the number of requests per second and verify it is superior to 0 to validate the success/failure of a run.
-This is the test file:
+This is the test file, `dockerfile_data/valkey-test.py`:
 
 ```python
 #!/usr/bin/python3
