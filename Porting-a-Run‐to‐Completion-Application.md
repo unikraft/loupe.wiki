@@ -40,7 +40,7 @@ Porting an application to Loupe requires writing two files:
 ### Writing the Dockerfile
 
 Let's start with the Dockerfile.
-This is what it should contain for our fio test, save it as e.g. `Dockerfile.sysbench`, we'll detail each bit next:
+This is what it should contain for our fio test, save it as e.g. `sysbench.dockerfile`, we'll detail each bit next:
 
 ```dockerfile
 FROM loupe-base:latest
