@@ -7,7 +7,7 @@ It's a server, so we also need a client workload to stress test it: for that we 
 
 ## Dockerfile
 
-`Dockerfile.valkey` looks like that:
+`valkey.dockerfile` looks like that:
 
 ```Dockerfile
 FROM loupe-base:latest
@@ -77,7 +77,7 @@ Next we apply the same matching method to the output, and return 0 if the test i
 Loupe can then be invoked as follows to launch the exploration:
 
 ```
-./loupe generate -b -db ../loupedb -a "valkey" -w "get" -d ./Dockerfile.valkey
+./loupe generate -b -db ../loupedb -a "valkey" -w "get" -d ./valkey.dockerfile
 ```
 
 This should take a few minutes.
