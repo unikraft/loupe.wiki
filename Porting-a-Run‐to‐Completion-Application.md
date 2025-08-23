@@ -132,7 +132,7 @@ Here we will define the success condition as: the CPU speed printed (here `6778.
 > Note that for run-to-completion benchmarks Loupe will automatically qualify a run as failed without invoking the test script if 1) the timeout indicated in the Dockerfile is reached before the application under test (here `sysbench`) exits and/or 2) the application under test exits with a non-zero return code. Here we ask `sysbench` to run for 2 seconds so if its execution exceeds the 30 seconds we set as timeout, something is clearly wrong. A non-zero return code is also a standard way to indicate failures in Linux/Unix programs.
 
 We will write the test script for Sysbench in Python, but in absolute any language/program can be used.
-It contains the following, that you should write in the location we previously specified in `Dockerfile.sysbench`, which is `dockerfile_data/sysbench-test.py`:
+It contains the following, that you should write in the location we previously specified in `sysbench.dockerfile`, which is `dockerfile_data/sysbench-test.py`:
 
 ```python
 #!/usr/bin/python3
@@ -170,7 +170,7 @@ At that stage we are ready to start the analysis.
 This is done as follows:
 
 ```
-./loupe generate -b -db ../loupedb -a "sysbench" -w "cpu2sec" -d ./Dockerfile.sysbench
+./loupe generate -b -db ../loupedb -a "sysbench" -w "cpu2sec" -d ./sysbench.dockerfile
 ```
 
 This command line invocation contains:
@@ -179,7 +179,7 @@ This command line invocation contains:
 - `-b loupedb`: the path to the Loupe database git repository
 - `-a "sysbench"`: name of the application under test
 - `-w "cpu2sec"`: name of the workload applied to the application under test, here we use something to denote a 2 seconds read workload
-- `-d ./Dockerfile.sysbench` the Dockerfile we previously wrote
+- `-d ./sysbench.dockerfile` the Dockerfile we previously wrote
 
 The analysis should take around 5 minutes.
 Once it finishes the results will be in the form of a CSV file in `loupedb/sysbench/benchmark-cpu2sec/<unique id>/data/dyn.csv`.
